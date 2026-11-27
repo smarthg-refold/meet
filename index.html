@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Meet with Refold</title>
+<style>
+  :root {
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --line: #e5e5ea;
+    --soft: #f5f5f7;
+    --ink: #111;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: var(--soft);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 8vh 16px 48px;
+  }
+  .card {
+    width: 100%;
+    max-width: 880px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 460px;
+    overflow: hidden;
+  }
+  .info { padding: 28px; border-right: 1px solid var(--line); }
+  .main { padding: 28px; min-width: 0; }
+
+  .avatars { display: flex; margin-bottom: 16px; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--ink); color: #fff;
+    font-size: 13px; font-weight: 600;
+    display: grid; place-items: center;
+    border: 2px solid #fff; margin-left: -8px;
+  }
+  .avatar:first-child { margin-left: 0; }
+  .brand { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 20px; line-height: 1.25; }
+  .meta { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; font-size: 14px; color: var(--text); }
+  .meta li { display: flex; align-items: center; gap: 10px; }
+  .meta svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+  select {
+    font: inherit; color: inherit; border: 0; background: transparent;
+    padding: 0; margin: 0; cursor: pointer; max-width: 210px;
+    -webkit-appearance: none; appearance: none;
+  }
+  select:focus { outline: none; text-decoration: underline; }
+
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 16px; }
+  .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 24px; scrollbar-width: none; }
+  .days::-webkit-scrollbar { display: none; }
+  .day {
+    flex: none; width: 58px; padding: 10px 0;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff;
+    font: inherit; color: inherit; cursor: pointer; text-align: center;
+    transition: border-color .15s, background .15s;
+  }
+  .day:hover { border-color: #b8b8bd; }
+  .day .dow { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .day .num { display: block; font-size: 18px; font-weight: 600; margin-top: 2px; }
+  .day .mon { display: block; font-size: 11px; color: var(--muted); }
+  .day[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .day[aria-pressed="true"] .dow, .day[aria-pressed="true"] .mon { color: #c7c7cc; }
+
+  .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .time {
+    padding: 11px 0; border: 1px solid var(--line); border-radius: 10px;
+    background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: inherit; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .time:hover { border-color: var(--ink); }
+
+  .note { color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+  .back {
+    border: 0; background: none; padding: 0; margin: 0 0 16px; font: inherit; font-size: 14px;
+    color: var(--muted); cursor: pointer;
+  }
+  .back:hover { color: var(--text); }
+  .when { font-size: 15px; font-weight: 600; margin: 0 0 20px; }
+  form { display: grid; gap: 14px; max-width: 420px; }
+  label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; }
+  input, textarea {
+    font: inherit; font-size: 15px; color: inherit;
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--ink); }
+  textarea { resize: vertical; min-height: 80px; }
+  .hp { position: absolute; left: -9999px; }
+  .btn {
+    margin-top: 4px; padding: 12px 18px; border: 0; border-radius: 10px;
+    background: var(--ink); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .err { color: #d70015; font-size: 13px; min-height: 1em; }
+
+  .done { grid-column: 1 / -1; padding: 64px 28px; text-align: center; }
+  .done .check {
+    width: 48px; height: 48px; border-radius: 50%; background: var(--ink); color: #fff;
+    display: grid; place-items: center; margin: 0 auto 20px;
+  }
+  .done h1 { margin-bottom: 8px; }
+  .done p { margin: 4px 0; }
+
+  .skeleton { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .skeleton div { height: 42px; border-radius: 10px; background: var(--soft); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+
+  @media (max-width: 720px) {
+    body { padding: 0; background: #fff; }
+    .card { grid-template-columns: 1fr; border: 0; border-radius: 0; }
+    .info { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <section class="info">
+    <div class="avatars" id="avatars"></div>
+    <p class="brand">Refold</p>
+    <h1 id="title">Meet with Refold</h1>
+    <ul class="meta">
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span id="duration">60 min</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+        Google Meet
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        <select id="tz" aria-label="Time zone"></select>
+      </li>
+    </ul>
+  </section>
+  <section class="main" id="main">
+    <h2>Select a time</h2>
+    <div class="skeleton"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+  </section>
+</main>
+
+<script>
+// Apps Script web app URL (Deploy > Web app)
+const API = 'https://script.google.com/macros/s/AKfycbxeCxn4mKZvXRSEHGNUrYqyspc6J5rJEjb1X7Dun6kkwIXERB6oaIQDeYfN2XDsO1oy/exec';
+
+const params = new URLSearchParams(location.search);
+const withKeys = (params.get('with') || '').toLowerCase().split(/[\s,+]+/).filter(Boolean);
+
+const ZONES = [
+  ['America/Los_Angeles', 'Pacific Time'],
+  ['America/Denver', 'Mountain Time'],
+  ['America/Chicago', 'Central Time'],
+  ['America/New_York', 'Eastern Time'],
+  ['America/Sao_Paulo', 'São Paulo'],
+  ['Europe/London', 'London'],
+  ['Europe/Berlin', 'Central Europe'],
+  ['Asia/Dubai', 'Dubai'],
+  ['Asia/Kolkata', 'India'],
+  ['Asia/Singapore', 'Singapore'],
+  ['Asia/Tokyo', 'Tokyo'],
+  ['Australia/Sydney', 'Sydney'],
+];
+
+let tz = validTz(params.get('tz')) || Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
+let data = null;        // { people, duration, slots }
+let selectedDay = null;
+let selectedSlot = null;
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  kids.flat().forEach(k => n.append(k));
+  return n;
+};
+
+function validTz(z) {
+  if (!z) return null;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch { return null; }
+}
+function offsetLabel(z) {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: z, timeZoneName: 'shortOffset' }).formatToParts(new Date());
+  return (p.find(x => x.type === 'timeZoneName') || {}).value || '';
+}
+function fmt(d, opts) { return new Intl.DateTimeFormat('en-US', { timeZone: tz, ...opts }).format(d); }
+function dayKey(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+function timeRange(start) {
+  const end = new Date(start.getTime() + data.duration * 60000);
+  return fmt(start, { hour: 'numeric', minute: '2-digit' }) + ' – ' + fmt(end, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+}
+
+function initTz() {
+  const sel = $('tz');
+  const list = ZONES.some(z => z[0] === tz) ? ZONES : [[tz, tz.split('/').pop().replace(/_/g, ' ')], ...ZONES];
+  sel.replaceChildren(...list.map(([id, name]) => el('option', { value: id }, name + ' (' + offsetLabel(id) + ')')));
+  sel.value = tz;
+  sel.onchange = () => { tz = sel.value; selectedDay = null; renderPicker(); };
+}
+
+function renderHeader() {
+  const names = data.people.map(p => p.name.split(' ')[0]);
+  const joined = names.length < 3 ? names.join(' & ') : names.slice(0, -1).join(', ') + ' & ' + names.at(-1);
+  $('title').textContent = 'Meet with ' + joined;
+  document.title = 'Meet with ' + joined;
+  $('duration').textContent = data.duration + ' min';
+  $('avatars').replaceChildren(...data.people.map(p =>
+    el('div', { class: 'avatar', title: p.name }, p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())));
+}
+
+function slotsByDay() {
+  const out = new Map();
+  for (const iso of data.slots) {
+    const d = new Date(iso);
+    const k = dayKey(d);
+    if (!out.has(k)) out.set(k, []);
+    out.get(k).push(d);
+  }
+  return out;
+}
+
+function renderPicker() {
+  const main = $('main');
+  const days = slotsByDay();
+  if (!days.size) {
+    main.replaceChildren(el('h2', {}, 'Select a time'),
+      el('p', { class: 'note' }, 'No open times in the next two weeks. Reply to our email and we’ll find one.'));
+    return;
+  }
+  if (!selectedDay || !days.has(selectedDay)) selectedDay = days.keys().next().value;
+
+  const dayBtns = [...days.keys()].map(k => {
+    const d = days.get(k)[0];
+    return el('button', {
+      class: 'day', type: 'button', 'aria-pressed': String(k === selectedDay),
+      onclick: () => { selectedDay = k; renderPicker(); },
+    },
+      el('span', { class: 'dow' }, fmt(d, { weekday: 'short' })),
+      el('span', { class: 'num' }, fmt(d, { day: 'numeric' })),
+      el('span', { class: 'mon' }, fmt(d, { month: 'short' })));
+  });
+
+  const timeBtns = days.get(selectedDay).map(d =>
+    el('button', { class: 'time', type: 'button', onclick: () => { selectedSlot = d; renderForm(); } },
+      fmt(d, { hour: 'numeric', minute: '2-digit' })));
+
+  main.replaceChildren(
+    el('h2', {}, 'Select a time'),
+    el('div', { class: 'days' }, dayBtns),
+    el('div', { class: 'times' }, timeBtns));
+
+  const active = main.querySelector('.day[aria-pressed="true"]');
+  if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function renderForm(errorText = '') {
+  const d = selectedSlot;
+  const err = el('p', { class: 'err', role: 'alert' }, errorText);
+  const btn = el('button', { class: 'btn', type: 'submit' }, 'Confirm');
+  const form = el('form', { novalidate: '' },
+    el('label', {}, 'Name', el('input', { name: 'name', autocomplete: 'name', required: '' })),
+    el('label', {}, 'Email', el('input', { name: 'email', type: 'email', autocomplete: 'email', required: '' })),
+    el('label', {}, 'Anything we should know? (optional)', el('textarea', { name: 'notes', rows: '3' })),
+    el('input', { name: 'website', class: 'hp', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' }),
+    btn, err);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const name = f.get('name').trim(), email = f.get('email').trim();
+    if (!name) return (err.textContent = 'Please enter your name.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return (err.textContent = 'Please enter a valid email.');
+    btn.disabled = true; btn.textContent = 'Booking…'; err.textContent = '';
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ with: withKeys.join(','), start: d.toISOString(), name, email, notes: f.get('notes'), website: f.get('website') }),
+      }).then(r => r.json());
+      if (res.ok) return renderDone(email);
+      if (res.error === 'taken') {
+        await load();
+        return renderPickerWithMessage('That time was just taken. Please pick another.');
+      }
+      throw new Error(res.error);
+    } catch (ex) {
+      btn.disabled = false; btn.textContent = 'Confirm';
+      err.textContent = ex.message || 'Something went wrong. Please try again.';
+    }
+  });
+
+  $('main').replaceChildren(
+    el('button', { class: 'back', type: 'button', onclick: renderPicker }, '← Back'),
+    el('p', { class: 'when' }, fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + timeRange(d)),
+    form);
+  form.querySelector('input').focus();
+}
+
+function renderPickerWithMessage(msg) {
+  renderPicker();
+  $('main').insertBefore(el('p', { class: 'err' }, msg), $('main').children[1]);
+}
+
+function renderDone(email) {
+  const d = selectedSlot;
+  $('card').replaceChildren(el('section', { class: 'done' },
+    el('div', { class: 'check' }, '✓'),
+    el('h1', {}, 'You’re booked'),
+    el('p', {}, fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })),
+    el('p', {}, timeRange(d)),
+    el('p', { class: 'note', style: 'margin-top:16px' }, 'A calendar invite with the Google Meet link is on its way to ' + email + '.')));
+}
+
+async function load() {
+  const url = API + '?action=slots&with=' + encodeURIComponent(withKeys.join(','));
+  const res = await fetch(url).then(r => r.json());
+  if (!res.ok) throw new Error(res.error);
+  data = res;
+}
+
+(async () => {
+  initTz();
+  try {
+    await load();
+    renderHeader();
+    renderPicker();
+  } catch (ex) {
+    const msg = /Unknown teammate/.test(ex.message) ? 'This link isn’t valid.' : 'Couldn’t load availability. Please refresh.';
+    $('main').replaceChildren(el('h2', {}, 'Select a time'), el('p', { class: 'note' }, msg));
+  }
+})();
+</script>
+</body>
+</html>
