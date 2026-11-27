@@ -43,13 +43,14 @@
 
   .avatars { display: flex; margin-bottom: 16px; }
   .avatar {
-    width: 34px; height: 34px; border-radius: 50%;
+    width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
     background: var(--ink); color: #fff;
     font-size: 13px; font-weight: 600;
     display: grid; place-items: center;
     border: 2px solid #fff; margin-left: -8px;
   }
   .avatar:first-child { margin-left: 0; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .brand { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
   h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 20px; line-height: 1.25; }
   .meta { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; font-size: 14px; color: var(--text); }
@@ -163,6 +164,18 @@ const API = 'https://script.google.com/macros/s/AKfycbxeCxn4mKZvXRSEHGNUrYqyspc6
 const params = new URLSearchParams(location.search);
 const withKeys = (params.get('with') || '').toLowerCase().split(/[\s,+]+/).filter(Boolean);
 
+// Profile photos (from Slack). Anyone not listed shows initials.
+const PHOTOS = {
+  smarth: 'https://avatars.slack-edge.com/2026-10-27/12456158337328_0cb38becbbbf5162bf3b_original.jpg',
+  jugal: 'https://avatars.slack-edge.com/2025-08-05/9304742586803_b032d9bcfe55d17c48ac_original.jpg',
+  abhishek: 'https://avatars.slack-edge.com/2025-08-04/9298173715826_121b6773afff172cd46b_original.jpg',
+};
+const personKeys = ['smarth', ...withKeys.filter((k, i) => k !== 'smarth' && withKeys.indexOf(k) === i)];
+
+const REFRESH_MS = 5 * 60 * 1000;  // re-check calendars every 5 min while the page is open
+let step = 'picker';
+let lastLoad = 0;
+
 const ZONES = [
   ['America/Los_Angeles', 'Pacific Time'],
   ['America/Denver', 'Mountain Time'],
@@ -178,7 +191,7 @@ const ZONES = [
   ['Australia/Sydney', 'Sydney'],
 ];
 
-let tz = validTz(params.get('tz')) || Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
+let tz = validTz(params.get('tz')) || validTz(Intl.DateTimeFormat().resolvedOptions().timeZone) || 'America/New_York';
 let data = null;        // { people, duration, slots }
 let selectedDay = null;
 let selectedSlot = null;
@@ -197,6 +210,7 @@ const el = (tag, attrs = {}, ...kids) => {
 
 function validTz(z) {
   if (!z) return null;
+  if (z === 'Asia/Calcutta') z = 'Asia/Kolkata';
   try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch { return null; }
 }
 function offsetLabel(z) {
@@ -224,8 +238,17 @@ function renderHeader() {
   $('title').textContent = 'Meet with ' + joined;
   document.title = 'Meet with ' + joined;
   $('duration').textContent = data.duration + ' min';
-  $('avatars').replaceChildren(...data.people.map(p =>
-    el('div', { class: 'avatar', title: p.name }, p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())));
+  $('avatars').replaceChildren(...data.people.map((p, i) => {
+    const initials = p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    const box = el('div', { class: 'avatar', title: p.name });
+    const src = PHOTOS[personKeys[i]];
+    if (src) {
+      const img = el('img', { src, alt: p.name });
+      img.onerror = () => box.replaceChildren(initials);
+      box.append(img);
+    } else box.append(initials);
+    return box;
+  }));
 }
 
 function slotsByDay() {
@@ -240,6 +263,7 @@ function slotsByDay() {
 }
 
 function renderPicker() {
+  step = 'picker';
   const main = $('main');
   const days = slotsByDay();
   if (!days.size) {
@@ -274,6 +298,7 @@ function renderPicker() {
 }
 
 function renderForm(errorText = '') {
+  step = 'form';
   const d = selectedSlot;
   const err = el('p', { class: 'err', role: 'alert' }, errorText);
   const btn = el('button', { class: 'btn', type: 'submit' }, 'Confirm');
@@ -321,6 +346,7 @@ function renderPickerWithMessage(msg) {
 }
 
 function renderDone(email) {
+  step = 'done';
   const d = selectedSlot;
   $('card').replaceChildren(el('section', { class: 'done' },
     el('div', { class: 'check' }, '✓'),
@@ -335,7 +361,16 @@ async function load() {
   const res = await fetch(url).then(r => r.json());
   if (!res.ok) throw new Error(res.error);
   data = res;
+  lastLoad = Date.now();
 }
+
+// Keep an open page fresh: every 5 min, and when the visitor returns to the tab.
+async function refresh() {
+  if (step !== 'picker' || Date.now() - lastLoad < 60000) return;
+  try { await load(); if (step === 'picker') renderPicker(); } catch (_) {}
+}
+setInterval(refresh, REFRESH_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
 (async () => {
   initTz();
