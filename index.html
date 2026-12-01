@@ -57,8 +57,9 @@
   .meta li { display: flex; align-items: center; gap: 10px; }
   .meta svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
   select {
-    font: inherit; color: inherit; border: 0; background: transparent;
-    padding: 0; margin: 0; cursor: pointer; max-width: 210px;
+    font: inherit; color: inherit; border: 0; cursor: pointer; max-width: 210px;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right center;
+    padding: 0 16px 0 0; margin: 0; field-sizing: content;
     -webkit-appearance: none; appearance: none;
   }
   select:focus { outline: none; text-decoration: underline; }
@@ -139,7 +140,7 @@
     <ul class="meta">
       <li>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        <span id="duration">60 min</span>
+        <select id="dur" aria-label="Meeting length"></select>
       </li>
       <li>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
@@ -194,6 +195,10 @@ const ZONES = [
   ['Australia/Sydney', 'Sydney'],
 ];
 
+const DURATIONS = [15, 30, 45, 60, 90];
+let dur = DURATIONS.includes(Number(params.get('dur'))) ? Number(params.get('dur')) : 60;
+let loadSeq = 0;
+
 let tz = validTz(params.get('tz')) || validTz(Intl.DateTimeFormat().resolvedOptions().timeZone) || 'America/New_York';
 let data = null;        // { people, duration, slots }
 let selectedDay = null;
@@ -235,12 +240,25 @@ function initTz() {
   sel.onchange = () => { tz = sel.value; selectedDay = null; renderPicker(); };
 }
 
+function initDur() {
+  const sel = $('dur');
+  sel.replaceChildren(...DURATIONS.map(m => el('option', { value: String(m) }, m + ' min')));
+  sel.value = String(dur);
+  sel.onchange = async () => {
+    dur = Number(sel.value);
+    selectedDay = null;
+    $('main').replaceChildren(el('h2', {}, 'Select a time'),
+      el('div', { class: 'skeleton' }, [1, 2, 3, 4, 5, 6].map(() => el('div'))));
+    try { if (await load()) renderPicker(); }
+    catch (_) { $('main').replaceChildren(el('h2', {}, 'Select a time'), el('p', { class: 'note' }, 'Couldn’t load availability. Please refresh.')); }
+  };
+}
+
 function renderHeader() {
   const names = data.people.map(p => p.name.split(' ')[0]);
   const joined = names.length < 3 ? names.join(' & ') : names.slice(0, -1).join(', ') + ' & ' + names.at(-1);
   $('title').textContent = 'Meet with ' + joined;
   document.title = 'Meet with ' + joined;
-  $('duration').textContent = data.duration + ' min';
   $('avatars').replaceChildren(...data.people.map((p, i) => {
     const initials = p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
     const box = el('div', { class: 'avatar', title: p.name });
@@ -322,7 +340,7 @@ function renderForm(errorText = '') {
     try {
       const res = await fetch(API, {
         method: 'POST',
-        body: JSON.stringify({ with: withKeys.join(','), start: d.toISOString(), name, email, notes: f.get('notes'), website: f.get('website') }),
+        body: JSON.stringify({ with: withKeys.join(','), dur, start: d.toISOString(), name, email, notes: f.get('notes'), website: f.get('website') }),
       }).then(r => r.json());
       if (res.ok) return renderDone(email);
       if (res.error === 'taken') {
@@ -360,11 +378,14 @@ function renderDone(email) {
 }
 
 async function load() {
-  const url = API + '?action=slots&with=' + encodeURIComponent(withKeys.join(','));
+  const seq = ++loadSeq;
+  const url = API + '?action=slots&with=' + encodeURIComponent(withKeys.join(',')) + '&dur=' + dur;
   const res = await fetch(url).then(r => r.json());
+  if (seq !== loadSeq) return false; // a newer request (e.g. length changed) superseded this one
   if (!res.ok) throw new Error(res.error);
   data = res;
   lastLoad = Date.now();
+  return true;
 }
 
 // Keep an open page fresh: every 5 min, and when the visitor returns to the tab.
@@ -377,6 +398,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 
 (async () => {
   initTz();
+  initDur();
   try {
     await load();
     renderHeader();
